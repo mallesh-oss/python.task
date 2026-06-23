@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Catalog — Browse 200K Products</title>
+    <meta name="description" content="High-performance product catalog with cursor-based pagination. Browse 200,000 products with category filtering.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+        :root {
+            --bg:        #0a0a0f;
+            --surface:   #12121a;
+            --card:      #1a1a26;
+            --card-hover:#22222f;
+            --border:    #2a2a3a;
+            --text:      #e4e4ed;
+            --muted:     #8888a0;
+            --accent:    #6c5ce7;
+            --accent2:   #a29bfe;
+            --success:   #00cec9;
+            --price:     #ffeaa7;
+            --radius:    12px;
+            --shadow:    0 4px 24px rgba(0,0,0,.4);
+        }
+
+        html{scroll-behavior:smooth}
+
+        body {
+            font-family:'Inter',system-ui,-apple-system,sans-serif;
+            background:var(--bg);
+            color:var(--text);
+            line-height:1.6;
+            min-height:100vh;
+        }
+
+        /* ── Header ─────────────────────────────────── */
+        .header {
+            background: linear-gradient(135deg, #6c5ce722, #a29bfe11);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem 0;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent2), var(--success));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header p {
+            color: var(--muted);
+            font-size: .9rem;
+            margin-top: .25rem;
+        }
+
+        /* ── Container ──────────────────────────────── */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* ── Toolbar / Filters ──────────────────────── */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .75rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .filter-btn {
+            padding: .55rem 1.1rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            cursor: pointer;
+            font-size: .85rem;
+            font-weight: 500;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .filter-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+        .filter-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(108,92,231,.4);
+        }
+        .stats {
+            margin-left: auto;
+            font-size: .82rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Product Grid ───────────────────────────── */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            transition: all .25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            opacity: 0;
+            transition: opacity .25s;
+        }
+        .card:hover {
+            background: var(--card-hover);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        .card:hover::before { opacity: 1; }
+
+        .card .category-badge {
+            display: inline-block;
+            font-size: .7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            padding: .2rem .6rem;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #fff;
+            margin-bottom: .75rem;
+        }
+        .card .product-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: .5rem;
+            line-height: 1.35;
+        }
+        .card .product-price {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--price);
+        }
+        .card .product-meta {
+            margin-top: .75rem;
+            font-size: .75rem;
+            color: var(--muted);
+        }
+        .card .product-id {
+            font-size: .7rem;
+            color: var(--muted);
+            opacity: .6;
+            position: absolute;
+            top: .75rem; right: 1rem;
+        }
+
+        /* category-specific accent colors */
+        .cat-electronics .category-badge { background: #6c5ce7 }
+        .cat-clothing   .category-badge { background: #e17055 }
+        .cat-books       .category-badge { background: #00b894 }
+        .cat-sports      .category-badge { background: #0984e3 }
+        .cat-furniture   .category-badge { background: #fdcb6e; color:#333 }
+        .cat-toys        .category-badge { background: #e84393 }
+        .cat-beauty      .category-badge { background: #fd79a8 }
+        .cat-automotive  .category-badge { background: #636e72 }
+
+        /* ── Load More ──────────────────────────────── */
+        .load-more-wrap {
+            text-align: center;
+            padding: 2.5rem 0;
+        }
+        .load-more-btn {
+            padding: .8rem 2.5rem;
+            font-size: .95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            cursor: pointer;
+            transition: all .25s;
+            font-family: inherit;
+            box-shadow: 0 4px 20px rgba(108,92,231,.35);
+        }
+        .load-more-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px rgba(108,92,231,.5);
+        }
+        .load-more-btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Spinner ────────────────────────────────── */
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            margin: 2rem auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg) } }
+
+        /* ── Empty / End ────────────────────────────── */
+        .end-msg {
+            text-align: center;
+            color: var(--muted);
+            padding: 2rem 0;
+            font-size: .9rem;
+        }
+
+        /* ── Responsive ─────────────────────────────── */
+        @media (max-width:600px) {
+            .header h1 { font-size: 1.3rem }
+            .grid { grid-template-columns: 1fr }
+            .toolbar { gap: .5rem }
+            .filter-btn { font-size: .78rem; padding:.45rem .85rem }
+        }
+
+        /* ── Fade-in animation for new cards ────────── */
+        .card-enter {
+            animation: fadeUp .35s ease both;
+        }
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(16px) }
+            to   { opacity:1; transform:translateY(0) }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <h1>🛍️ Product Catalog</h1>
+    <p>200,000 products · cursor-based pagination · real-time safe</p>
+</header>
+
+<div class="container">
+    <!-- Filters -->
+    <div class="toolbar" id="toolbar">
+        <button class="filter-btn active" data-category="">All</button>
+        <button class="filter-btn" data-category="Electronics">Electronics</button>
+        <button class="filter-btn" data-category="Clothing">Clothing</button>
+        <button class="filter-btn" data-category="Books">Books</button>
+        <button class="filter-btn" data-category="Sports">Sports</button>
+        <button class="filter-btn" data-category="Furniture">Furniture</button>
+        <button class="filter-btn" data-category="Toys">Toys</button>
+        <button class="filter-btn" data-category="Beauty">Beauty</button>
+        <button class="filter-btn" data-category="Automotive">Automotive</button>
+        <span class="stats" id="stats"></span>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="grid" id="grid"></div>
+
+    <!-- Loading / Load More -->
+    <div id="loader" class="load-more-wrap" style="display:none">
+        <div class="spinner"></div>
+    </div>
+    <div class="load-more-wrap" id="load-more-wrap">
+        <button class="load-more-btn" id="load-more-btn">Load More</button>
+    </div>
+    <div class="end-msg" id="end-msg" style="display:none">
+        ✨ You've reached the end — no more products to show.
+    </div>
+</div>
+
+<script>
+    // ── Configuration ────────────────────────────────────
+    const API_BASE = window.location.origin + '/api/v1';
+    const PAGE_SIZE = 20;
+
+    // ── State ────────────────────────────────────────────
+    let currentCategory = '';
+    let nextCursor = null;
+    let isLoading = false;
+    let totalLoaded = 0;
+
+    // ── DOM refs ─────────────────────────────────────────
+    const grid       = document.getElementById('grid');
+    const loader     = document.getElementById('loader');
+    const loadBtn    = document.getElementById('load-more-btn');
+    const loadWrap   = document.getElementById('load-more-wrap');
+    const endMsg     = document.getElementById('end-msg');
+    const statsEl    = document.getElementById('stats');
+    const toolbar    = document.getElementById('toolbar');
+
+    // ── Fetch products ───────────────────────────────────
+    async function fetchProducts() {
+        if (isLoading) return;
+        isLoading = true;
+        loadWrap.style.display = 'none';
+        loader.style.display = 'block';
+
+        let url = `${API_BASE}/products?limit=${PAGE_SIZE}`;
+        if (nextCursor)       url += `&cursor=${encodeURIComponent(nextCursor)}`;
+        if (currentCategory)  url += `&category=${encodeURIComponent(currentCategory)}`;
+
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            renderProducts(data.items);
+            nextCursor = data.next_cursor;
+            totalLoaded += data.items.length;
+            statsEl.textContent = `${totalLoaded.toLocaleString()} products loaded`;
+
+            if (nextCursor) {
+                loadWrap.style.display = 'block';
+            } else {
+                endMsg.style.display = 'block';
+            }
+        } catch (err) {
+            console.error('Fetch error:', err);
+            loadWrap.style.display = 'block';
+            loadBtn.textContent = 'Retry';
+        } finally {
+            isLoading = false;
+            loader.style.display = 'none';
+        }
+    }
+
+    // ── Render cards ─────────────────────────────────────
+    function renderProducts(items) {
+        items.forEach((p, i) => {
+            const catClass = `cat-${p.category.toLowerCase()}`;
+            const card = document.createElement('div');
+            card.className = `card ${catClass} card-enter`;
+            card.style.animationDelay = `${i * 30}ms`;
+
+            const updatedAt = new Date(p.updated_at).toLocaleDateString('en-US', {
+                year:'numeric', month:'short', day:'numeric',
+            });
+
+            card.innerHTML = `
+                <span class="product-id">#${p.id}</span>
+                <span class="category-badge">${p.category}</span>
+                <div class="product-name">${escapeHTML(p.name)}</div>
+                <div class="product-price">$${Number(p.price).toLocaleString('en-US', {minimumFractionDigits:2})}</div>
+                <div class="product-meta">Updated ${updatedAt}</div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function escapeHTML(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    // ── Category filter ──────────────────────────────────
+    toolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+
+        // Update active state
+        toolbar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Reset & reload
+        currentCategory = btn.dataset.category;
+        nextCursor = null;
+        totalLoaded = 0;
+        grid.innerHTML = '';
+        endMsg.style.display = 'none';
+        loadBtn.textContent = 'Load More';
+
+        fetchProducts();
+    });
+
+    // ── Load More click ──────────────────────────────────
+    loadBtn.addEventListener('click', fetchProducts);
+
+    // ── Initial load ─────────────────────────────────────
+    fetchProducts();
+</script>
+
+</body>
+</html>
